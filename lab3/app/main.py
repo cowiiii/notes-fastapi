@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Path, Response, status
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from .database import Base, Note, data_dir, engine, get_session
@@ -50,6 +50,23 @@ def create_note(note: NoteInput, session: NoteSession) -> Note:
     session.add(created)
     session.commit()
     return created
+
+
+@app.put(
+    "/{note_id}",
+    response_model=NoteRead,
+    summary="Обновить заметку",
+    responses=not_found,
+)
+def update_note(note_id: NoteId, note: NoteInput, session: NoteSession) -> Note:
+    statement = (
+        update(Note).where(Note.id == note_id).values(**note.model_dump()).returning(Note)
+    )
+    updated = session.scalars(statement).one_or_none()
+    if updated is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Заметка не найдена")
+    session.commit()
+    return updated
 
 
 @app.delete(
