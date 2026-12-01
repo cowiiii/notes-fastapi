@@ -1,0 +1,35 @@
+name: notes-lab4
+
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:${NOTES_PORT:-8124}:8000"
+    environment:
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DATABASE: notes
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - default
+      - database
+
+  mongo:
+    image: mongo:8.0
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand('ping').ok ? 0 : 1)"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    networks:
+      - database
+
+networks:
+  database:
+    internal: true
+
+volumes:
+  mongo-data:
